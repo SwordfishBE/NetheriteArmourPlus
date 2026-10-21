@@ -7,6 +7,10 @@ import net.netheritearmourplus.NetheriteArmourPlus;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -73,5 +77,17 @@ public enum NapEffectType {
                 .filter(effect -> effect.storageId().equalsIgnoreCase(id))
                 .findFirst()
                 .orElse(null);
+    }
+
+    public static Map<Holder<MobEffect>, NapEffectType> selectStrongest(
+            EnumSet<NapEffectType> enabled, Predicate<NapEffectType> allowed) {
+        Map<Holder<MobEffect>, NapEffectType> selected = new LinkedHashMap<>();
+        for (NapEffectType effect : enabled) {
+            if (allowed.test(effect)) {
+                selected.merge(effect.effectHolder(), effect,
+                        (first, second) -> first.amplifier() >= second.amplifier() ? first : second);
+            }
+        }
+        return selected;
     }
 }

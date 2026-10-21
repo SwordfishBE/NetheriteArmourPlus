@@ -19,6 +19,27 @@ loom {
             sourceSet sourceSets.client
         }
     }
+
+    if (providers.gradleProperty('enaCompatJar').isPresent()) {
+        runs {
+            compatTestServer {
+                server()
+                runDir 'build/compat-server'
+                programArg 'nogui'
+                vmArg "-Dfabric.addMods=${file(providers.gradleProperty('enaCompatJar').get()).absolutePath}"
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('enaCompatJar').isPresent()) {
+    tasks.named('runCompatTestServer') {
+        // Verify the dedicated-server path without either optional client integration.
+        classpath = classpath.filter {
+            !it.name.startsWith('modmenu-') && !it.name.startsWith('cloth-config-') && !it.name.startsWith('basic-math-')
+        }
+        standardInput = System.in
+    }
 }
 
 repositories {
@@ -28,6 +49,12 @@ repositories {
 }
 
 dependencies {
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    if (providers.gradleProperty('enaCompatJar').isPresent()) {
+        testImplementation files(providers.gradleProperty('enaCompatJar').get())
+    }
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
 
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -46,11 +73,16 @@ dependencies {
 }
 
 processResources {
-    inputs.property "version", project.version
+    def modVersion = project.version.toString()
+    inputs.property "version", modVersion
 
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": modVersion
     }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {

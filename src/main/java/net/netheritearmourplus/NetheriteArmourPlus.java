@@ -3,6 +3,7 @@ package net.netheritearmourplus;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 import net.netheritearmourplus.command.NapCommand;
@@ -40,6 +41,7 @@ public final class NetheriteArmourPlus implements ModInitializer {
                 NapCommand.register(dispatcher)
         );
         ServerTickEvents.END_SERVER_TICK.register(server -> armorEffectService.tick(server));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> preferenceManager.close());
 
         logPermissionMode();
         LOGGER.info("{} Mod initialized. Version: {}", getLogPrefix(), getModVersion());

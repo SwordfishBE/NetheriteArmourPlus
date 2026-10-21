@@ -18,21 +18,15 @@ import net.netheritearmourplus.player.PlayerPreferenceManager;
 import net.netheritearmourplus.util.ArmoredElytraSupport;
 
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Applies and refreshes all managed effects for online players.
  */
 public final class ArmorEffectService {
 
-    // Java beacon effects on a full pyramid last 17 seconds.
-    private static final int EFFECT_DURATION_TICKS = 340;
     private static final int REFRESH_THRESHOLD_TICKS = 80;
 
     private final PlayerPreferenceManager preferenceManager;
-    private final Map<UUID, EnumSet<NapEffectType>> managedEffectsByPlayer = new HashMap<>();
 
     public ArmorEffectService(PlayerPreferenceManager preferenceManager) {
         this.preferenceManager = preferenceManager;
@@ -52,19 +46,18 @@ public final class ArmorEffectService {
         }
 
         boolean hasArmorCombination = hasQualifiedArmorCombination(player);
-        boolean hasFireProtectionSet = hasFullFireProtectionSet(player);
         EnumSet<NapEffectType> enabledEffects = preferenceManager.getEnabledEffects(player.getUUID());
+        boolean hasFireProtectionSet = !hasArmorCombination
+                && enabledEffects.contains(NapEffectType.FIRE_RESISTANCE) && hasFullFireProtectionSet(player);
+        var selected = NapEffectType.selectStrongest(enabledEffects, effect ->
+                (hasArmorCombination || effect == NapEffectType.FIRE_RESISTANCE && hasFireProtectionSet)
+                        && PermissionHelper.canUseEffect(player, config, effect));
 
         for (NapEffectType effect : NapEffectType.values()) {
-            boolean hasRequiredArmor = hasArmorCombination
-                    || effect == NapEffectType.FIRE_RESISTANCE && hasFireProtectionSet;
-            boolean shouldApply = enabledEffects.contains(effect)
-                    && hasRequiredArmor
-                    && PermissionHelper.canUseEffect(player, config, effect);
-
-            if (shouldApply) {
+            NapEffectType desired = selected.get(effect.effectHolder());
+            if (desired == effect) {
                 ensureEffect(player, effect);
-            } else {
+            } else if (desired == null) {
                 removeManagedEffect(player, effect);
             }
         }
@@ -109,28 +102,17 @@ public final class ArmorEffectService {
     private void ensureEffect(ServerPlayer player, NapEffectType effect) {
         MobEffectInstance current = player.getEffect(effect.effectHolder());
         if (current != null) {
-            if (!isMarkedManaged(player, effect) || !isManagedEffect(current, effect)) {
-                unmarkManaged(player, effect);
+            if (!ManagedNapEffect.isOwned(current)) {
                 return;
             }
-            if (!current.endsWithin(REFRESH_THRESHOLD_TICKS)) {
+            if (current.getAmplifier() == effect.amplifier() && !current.endsWithin(REFRESH_THRESHOLD_TICKS)) {
                 return;
             }
+            // Replace our effect so its update method remains reserved for external merges.
+            player.removeEffect(effect.effectHolder());
         }
 
-        player.addEffect(new MobEffectInstance(
-                effect.effectHolder(),
-                EFFECT_DURATION_TICKS,
-                effect.amplifier(),
-                false,
-                false,
-                false
-        ));
-
-        MobEffectInstance updated = player.getEffect(effect.effectHolder());
-        if (updated != null && isManagedEffect(updated, effect)) {
-            markManaged(player, effect);
-        }
+        player.addEffect(new ManagedNapEffect(effect, ManagedNapEffect.DURATION_TICKS));
     }
 
     private void clearManagedEffects(ServerPlayer player) {
@@ -140,50 +122,8 @@ public final class ArmorEffectService {
     }
 
     private void removeManagedEffect(ServerPlayer player, NapEffectType effect) {
-        if (!isMarkedManaged(player, effect)) {
-            return;
-        }
-
-        MobEffectInstance current = player.getEffect(effect.effectHolder());
-        if (current == null) {
-            unmarkManaged(player, effect);
-            return;
-        }
-
-        if (!isManagedEffect(current, effect)) {
-            unmarkManaged(player, effect);
-            return;
-        }
-
-        player.removeEffect(effect.effectHolder());
-        unmarkManaged(player, effect);
-    }
-
-    private boolean isManagedEffect(MobEffectInstance effectInstance, NapEffectType effect) {
-        return effectInstance.getAmplifier() == effect.amplifier()
-                && !effectInstance.isAmbient()
-                && !effectInstance.isVisible()
-                && !effectInstance.showIcon()
-                && effectInstance.endsWithin(EFFECT_DURATION_TICKS);
-    }
-
-    private boolean isMarkedManaged(ServerPlayer player, NapEffectType effect) {
-        return managedEffectsByPlayer.getOrDefault(player.getUUID(), EnumSet.noneOf(NapEffectType.class)).contains(effect);
-    }
-
-    private void markManaged(ServerPlayer player, NapEffectType effect) {
-        managedEffectsByPlayer.computeIfAbsent(player.getUUID(), ignored -> EnumSet.noneOf(NapEffectType.class)).add(effect);
-    }
-
-    private void unmarkManaged(ServerPlayer player, NapEffectType effect) {
-        EnumSet<NapEffectType> effects = managedEffectsByPlayer.get(player.getUUID());
-        if (effects == null) {
-            return;
-        }
-
-        effects.remove(effect);
-        if (effects.isEmpty()) {
-            managedEffectsByPlayer.remove(player.getUUID());
+        if (ManagedNapEffect.isOwned(player.getEffect(effect.effectHolder()))) {
+            player.removeEffect(effect.effectHolder());
         }
     }
 }
