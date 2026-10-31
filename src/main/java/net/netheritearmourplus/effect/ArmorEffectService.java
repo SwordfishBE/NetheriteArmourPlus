@@ -24,7 +24,8 @@ import java.util.EnumSet;
  */
 public final class ArmorEffectService {
 
-    private static final int REFRESH_THRESHOLD_TICKS = 80;
+    // Renew at 15 seconds remaining, before Night Vision starts fading and flashing.
+    private static final int REFRESH_THRESHOLD_TICKS = 300;
 
     private final PlayerPreferenceManager preferenceManager;
 
