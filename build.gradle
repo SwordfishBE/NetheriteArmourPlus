@@ -24,7 +24,7 @@ loom {
         runs {
             compatTestServer {
                 server()
-                runDir 'build/compat-server'
+                runDir "build/compat-server/${project.minecraft_version}"
                 programArg 'nogui'
                 vmArg "-Dfabric.addMods=${file(providers.gradleProperty('enaCompatJar').get()).absolutePath}"
             }
