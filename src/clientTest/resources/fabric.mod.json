@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "netheritearmourplus-test",
+  "version": "1.0.0",
+  "name": "NetheriteArmourPlus Client Tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "net.netheritearmourplus.client.ClothConfigNoticeClientTest"
+    ]
+  }
+}

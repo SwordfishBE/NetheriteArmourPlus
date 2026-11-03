@@ -3,6 +3,9 @@ package net.netheritearmourplus.client;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.Version;
+import net.fabricmc.loader.api.VersionParsingException;
+import net.fabricmc.loader.api.metadata.version.VersionPredicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.network.chat.Component;
@@ -15,7 +18,16 @@ public final class NetheriteArmourPlusModMenuIntegration implements ModMenuApi {
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
         if (!FabricLoader.getInstance().isModLoaded("cloth-config")) {
-            return parent -> null;
+            return parent -> new AlertScreen(
+                    () -> Minecraft.getInstance().setScreenAndShow(parent),
+                    Component.literal("NetheriteArmourPlus Config"),
+                    Component.literal("Install Cloth Config for Minecraft 26.4 to edit the configuration here. You can also edit config/netheritearmourplus.json and use /nap reload on the server."));
+        }
+        if (!hasCompatibleClothConfig()) {
+            return parent -> new AlertScreen(
+                    () -> Minecraft.getInstance().setScreenAndShow(parent),
+                    Component.literal("NetheriteArmourPlus Config"),
+                    Component.literal("The configuration menu requires Cloth Config for Minecraft 26.4. The installed older or unsupported version cannot render this screen safely. Until a compatible version is available, edit config/netheritearmourplus.json and use /nap reload on the server."));
         }
 
         return parent -> {
@@ -30,5 +42,19 @@ public final class NetheriteArmourPlusModMenuIntegration implements ModMenuApi {
 
             return NetheriteArmourPlusClothConfigScreen.create(parent);
         };
+    }
+
+    static boolean hasCompatibleClothConfig() {
+        return FabricLoader.getInstance().getModContainer("cloth-config")
+                .map(container -> isCompatibleClothConfigVersion(container.getMetadata().getVersion()))
+                .orElse(false);
+    }
+
+    static boolean isCompatibleClothConfigVersion(Version version) {
+        try {
+            return VersionPredicate.parse(">=26.4-").test(version);
+        } catch (VersionParsingException exception) {
+            return false;
+        }
     }
 }
