@@ -1,6 +1,7 @@
 package net.netheritearmourplus.effect;
 
 import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.netheritearmourplus.NetheriteArmourPlus;
@@ -32,6 +33,7 @@ public enum NapEffectType {
     private final String commandName;
     private final String displayName;
     private final String permissionNode;
+    private final Identifier permissionId;
     private final int amplifier;
     private final Supplier<Holder<MobEffect>> effectHolderSupplier;
 
@@ -43,7 +45,8 @@ public enum NapEffectType {
     ) {
         this.commandName = commandName;
         this.displayName = displayName;
-        this.permissionNode = NetheriteArmourPlus.MOD_ID + ".effect." + commandName;
+        this.permissionId = NetheriteArmourPlus.id("effect." + commandName);
+        this.permissionNode = permissionId.getNamespace() + "." + permissionId.getPath();
         this.amplifier = amplifier;
         this.effectHolderSupplier = effectHolderSupplier;
     }
@@ -58,6 +61,10 @@ public enum NapEffectType {
 
     public String permissionNode() {
         return permissionNode;
+    }
+
+    public Identifier permissionId() {
+        return permissionId;
     }
 
     public int amplifier() {

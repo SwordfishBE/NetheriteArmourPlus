@@ -59,7 +59,6 @@ dependencies {
 
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    include(implementation("me.lucko:fabric-permissions-api:0.7.0"))
 
     compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
@@ -97,16 +96,21 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
-if (project.hasProperty('clientTests')) {
+if (project.hasProperty('gameTests') || project.hasProperty('clientTests')) {
     fabricApi.configureTests {
         createSourceSet = true
         modId = 'netheritearmourplus-test'
-        enableGameTests = false
-        enableClientGameTests = true
+        enableGameTests = project.hasProperty('gameTests')
+        enableClientGameTests = project.hasProperty('clientTests')
         eula = true
     }
-    sourceSets.gametest.java.srcDir('src/clientTest/java')
-    sourceSets.gametest.resources.srcDir('src/clientTest/resources')
-    sourceSets.gametest.compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
-    sourceSets.gametest.runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+    if (project.hasProperty('clientTests')) {
+        sourceSets.gametest.java.srcDir('src/clientTest/java')
+        sourceSets.gametest.compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+        sourceSets.gametest.runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+    } else {
+        loom.runs.named('gameTest') {
+            runDir "build/run/gameTest-${project.minecraft_version}"
+        }
+    }
 }

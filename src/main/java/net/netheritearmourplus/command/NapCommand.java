@@ -1,10 +1,10 @@
 package net.netheritearmourplus.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.netheritearmourplus.NetheriteArmourPlus;
@@ -28,14 +28,14 @@ public final class NapCommand {
                 .then(Commands.literal("clear")
                         .executes(NapCommand::executeClear))
                 .then(Commands.literal("reload")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(PermissionHelper.GAMEMASTER_ACCESS))
                         .executes(NapCommand::executeReload))
                 .then(Commands.literal("list")
                         .executes(NapCommand::executeInfo));
 
         for (NapEffectType effect : NapEffectType.values()) {
             root.then(Commands.literal(effect.commandName())
-                    .then(Commands.argument("enabled", BoolArgumentType.bool())
+                    .then(Commands.argument("enabled", BooleanArgument.bool())
                             .executes(context -> executeToggle(context, effect))));
         }
 
@@ -110,7 +110,7 @@ public final class NapCommand {
             return 0;
         }
 
-        boolean enabled = BoolArgumentType.getBool(context, "enabled");
+        boolean enabled = BooleanArgument.getBool(context, "enabled");
         NetheriteArmourPlus.getPreferenceManager().setEnabled(player.getUUID(), effect, enabled);
         NetheriteArmourPlus.getArmorEffectService().refreshPlayer(player);
 
